@@ -22,7 +22,7 @@ Use your existing [River Pilot](https://river.ai/pilot) sign-in. The app window 
 
 Use the **Mac that runs your bb threads**. This plugin currently looks for River Pilot in the macOS Applications folder.
 
-- Install [bb 0.51 or newer](https://getbb.app/download) and open it.
+- Install [bb](https://getbb.app/download) 0.51 or newer with **plugin SDK 0.6.361 or newer**. If bb reports an incompatible SDK, update bb to a build that includes it.
 - Move [River Pilot](https://river.ai/pilot) to **Applications**, open it and sign in. Once its background service is running, you can close the window.
 - Install [Node.js 24 or newer](https://nodejs.org/en/download) for the provider and [Git](https://git-scm.com/downloads/mac) for the GitHub install. Restart bb if you just installed either.
 

@@ -13,7 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BB_VERSION: "0.51.0"
+  # This build ships the same plugin SDK as package.json (0.6.361).
+  BB_VERSION: "0.52.2-nightly.53016261146.1"
 
 jobs:
   quality:
@@ -58,6 +59,7 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/bb-cli" --no-save --ignore-scripts "bb-app@$BB_VERSION"
           echo "$RUNNER_TEMP/bb-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - run: bb plugin types --check .
       - run: npm run check:plugin
 
   install:
