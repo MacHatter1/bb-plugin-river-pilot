@@ -1,0 +1,71 @@
+{
+  "name": "bb-plugin-river-pilot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24",
+    "bb": ">=0.51",
+    "bbPluginSdk": ">=0.6.361"
+  },
+  "dependencies": {
+    "@agentclientprotocol/sdk": "2.16.1",
+    "zod": "^4.0.0",
+    "@get-bb/plugin-sdk": "0.6.361"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "24.19.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "cron-parser": "^5.5.0",
+    "hono": "^4.11.9",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "5.9.3",
+    "oxlint": "1.78.0",
+    "prettier": "3.10.3"
+  },
+  "scripts": {
+    "build": "bb plugin build .",
+    "test": "node --test --test-timeout=15000 test/*.test.ts *.test.mjs",
+    "check": "prettier --check . && oxlint --deny-warnings . && tsc --noEmit && npm ls --all && bb plugin doctor . && npm run build && npm test",
+    "register": "npm run build && bb plugin install . --yes",
+    "unregister": "bb plugin remove river-pilot"
+  },
+  "keywords": [
+    "bb-plugin"
+  ],
+  "bb": {
+    "name": "River Pilot",
+    "description": "Use Kimi and DeepSeek through the local River Pilot app on macOS.",
+    "branding": {
+      "logo": {
+        "light": "./pilot.png"
+      }
+    },
+    "server": "./server.ts",
+    "app": "./app.tsx",
+    "host": "./host.ts",
+    "experimental_providers": [
+      {
+        "kind": "agent",
+        "id": "acp-river-pilot",
+        "displayName": "River Pilot"
+      }
+    ]
+  },
+  "files": [
+    "src/*.ts",
+    "server.ts",
+    "app.tsx",
+    "host.ts",
+    "pilot.png",
+    "dist/package.json",
+    "dist/*.meta.json",
+    "dist/*.js",
+    "dist/*.css",
+    "dist/chunks/*.js"
+  ]
+}
