@@ -1,6 +1,7 @@
 {
   "name": "bb-plugin-river-pilot",
   "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "type": "module",
   "engines": {
@@ -62,6 +63,7 @@
     "app.tsx",
     "host.ts",
     "pilot.png",
+    "third-party/river-pilot/LICENSE",
     "dist/package.json",
     "dist/*.meta.json",
     "dist/*.js",

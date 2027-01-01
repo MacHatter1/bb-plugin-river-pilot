@@ -193,3 +193,9 @@ node smoke.mjs src/main.ts
 To test a real Kimi reply and reopen the session, run `node smoke.mjs src/main.ts --send`. This creates a River thread in an empty temporary folder and uses your account.
 
 </details>
+
+## Licence
+
+The plugin is licensed under the [MIT Licence](LICENSE).
+
+The [River Pilot app icon](https://github.com/riverai-org/river-pilot/tree/main/apps/desktop/src-tauri/icons) is copyright 2026 River AI Inc. It appears in the plugin and README artwork under the [Apache License 2.0](third-party/river-pilot/LICENSE).
