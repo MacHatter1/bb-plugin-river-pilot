@@ -7,6 +7,8 @@
 
 **This plugin brings River’s models to [bb](https://getbb.app/).**
 
+[![CI](https://github.com/MacHatter1/bb-plugin-river-pilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MacHatter1/bb-plugin-river-pilot/actions/workflows/ci.yml)
+
 Choose **Kimi K3.1 Pro** or **DeepSeek V4.1 Flash** in bb’s model picker.<br>
 Use your existing [River Pilot](https://river.ai/pilot) sign-in. The app window can stay closed.
 
@@ -189,6 +191,8 @@ npm ci --include=dev --ignore-scripts
 npm run check
 node smoke.mjs src/main.ts
 ```
+
+On pull requests and pushes to `main`, CI scans the checkout for credentials and personal paths, runs the checks above, and tests a clean macOS build with only production dependencies. The startup test opens a local session without contacting River.
 
 To test a real Kimi reply and reopen the session, run `node smoke.mjs src/main.ts --send`. This creates a River thread in an empty temporary folder and uses your account.
 

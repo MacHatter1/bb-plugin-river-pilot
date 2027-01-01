@@ -1,0 +1,10 @@
+# Run separately because the default credential rules allow some home paths.
+[[rules]]
+id = "personal-path"
+description = "Personal home directory or machine-specific temporary path"
+regex = '''(?i)(?:/(?:users|home|private/tmp|(?:private/)?var/folders)/|[a-z]:[\\/]+users[\\/]+)[^\s"'<>/\\]+'''
+
+[[rules]]
+id = "bb-thread-storage"
+description = "Machine-specific bb thread storage path"
+regex = '''(?i)\.bb[\\/]+thread-storage[\\/]+[^\s"'<>/\\]+'''

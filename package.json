@@ -31,7 +31,9 @@
   "scripts": {
     "build": "bb plugin build .",
     "test": "node --test --test-timeout=15000 test/*.test.ts *.test.mjs",
-    "check": "prettier --check . && oxlint --deny-warnings . && tsc --noEmit && npm ls --all && bb plugin doctor . && npm run build && npm test",
+    "check:quality": "prettier --check . && oxlint --deny-warnings . && tsc --noEmit && npm ls --all",
+    "check:plugin": "bb plugin doctor . && npm run build && npm test",
+    "check": "npm run check:quality && npm run check:plugin",
     "register": "npm run build && bb plugin install . --yes",
     "unregister": "bb plugin remove river-pilot"
   },
