@@ -7,12 +7,12 @@
   "engines": {
     "node": ">=24",
     "bb": ">=0.51",
-    "bbPluginSdk": ">=0.6.361"
+    "bbPluginSdk": ">=0.6.343"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "2.16.1",
     "zod": "^4.0.0",
-    "@get-bb/plugin-sdk": "0.6.361"
+    "@get-bb/plugin-sdk": "0.6.343"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
@@ -38,12 +38,18 @@
     "unregister": "bb plugin remove river-pilot"
   },
   "keywords": [
-    "bb-plugin"
+    "bb-plugin",
+    "kimi",
+    "deepseek",
+    "acp",
+    "coding-agents",
+    "macos"
   ],
   "bb": {
     "name": "River Pilot",
-    "description": "Use Kimi and DeepSeek through the local River Pilot app on macOS.",
+    "description": "Use Kimi and DeepSeek in bb with your River Pilot sign-in on macOS.",
     "branding": {
+      "icon": "./river-mark.svg",
       "logo": {
         "light": "./pilot.png"
       }
@@ -65,11 +71,21 @@
     "app.tsx",
     "host.ts",
     "pilot.png",
+    "river-mark.svg",
+    "PLUGIN_OVERVIEW.md",
+    "screenshots/*.png",
     "third-party/river-pilot/LICENSE",
     "dist/package.json",
     "dist/*.meta.json",
     "dist/*.js",
     "dist/*.css",
     "dist/chunks/*.js"
-  ]
+  ],
+  "bbMarketplace": {
+    "category": "agents-and-providers",
+    "screenshots": [
+      "./screenshots/models.png",
+      "./screenshots/levels.png"
+    ]
+  }
 }

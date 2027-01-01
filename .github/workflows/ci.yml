@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # This build ships the same plugin SDK as package.json (0.6.361).
-  BB_VERSION: "0.52.2-nightly.53016261146.1"
+  # This build ships the same plugin SDK as package.json (0.6.343).
+  BB_VERSION: "0.52.1"
 
 jobs:
   quality:

@@ -34,6 +34,7 @@ export default function register(bb: BbPluginApi) {
       installUrl: "https://river.ai/pilot",
     },
     experimental_bridgeOptions: { acpDialect: "acp", acpLaunchSpec: launch },
+    maintenance: { health: true, usage: false, installation: false },
     models: { scope: "host" },
     capabilities: {
       supportsServiceTier: false,

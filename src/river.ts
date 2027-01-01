@@ -1,8 +1,8 @@
 import { levels } from "./levels.ts";
 import { execFile } from "node:child_process";
 import { z } from "zod";
+import { pilot } from "./pilot.ts";
 
-const pilot = "/Applications/River Pilot.app/Contents/MacOS/river-pilot";
 export type Cli = (args: string[], input?: string) => Promise<unknown>;
 
 export const cli: Cli = (args, input = "") =>
@@ -140,7 +140,12 @@ const page = z.object({
   ),
   before: z.number().nullish(),
 });
-export async function transcript(run: Cli, threadId: string, since?: number) {
+export async function transcript(
+  run: Cli,
+  threadId: string,
+  since?: number,
+  includeBoundaryPage = false,
+) {
   const items: z.infer<typeof page>["items"] = [];
   let before: number | undefined;
   for (;;) {
@@ -151,7 +156,9 @@ export async function transcript(run: Cli, threadId: string, since?: number) {
       ),
     );
     items.unshift(
-      ...part.items.filter((i) => since === undefined || i.seq > since),
+      ...part.items.filter(
+        (i) => includeBoundaryPage || since === undefined || i.seq > since,
+      ),
     );
     if (
       since === undefined ||

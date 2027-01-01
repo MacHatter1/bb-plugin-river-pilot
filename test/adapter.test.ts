@@ -327,3 +327,128 @@ test("cancel stops only this session, a simultaneous prompt cannot overwrite it"
   assert.equal((await pending).stopReason, "cancelled");
   assert.deepEqual(calls.at(-1)?.[0], ["thread", "stop", "thread"]);
 });
+
+const previous = {
+  seq: 1,
+  id: "previous",
+  kind: "assistant",
+  state: "done",
+  text: "Previous reply",
+};
+const completed = { ...done, replyId: previous.id, reply: previous.text };
+async function restart(
+  result: unknown = completed,
+  items: unknown[] = [previous],
+  cursor = 0,
+  question?: string,
+) {
+  const ctx = await setup([result, done], [items, [], []]);
+  ctx.store.save(ctx.sessionId, {
+    cwd,
+    model: models[0].value,
+    effort: "high",
+    cursor,
+    thread: "thread",
+    request: "old-request",
+    question,
+  });
+  const fresh = await ctx.connect();
+  await fresh.request("session/resume", { ...opts, sessionId: ctx.sessionId });
+  return {
+    ...ctx,
+    resume: (text: string) => ctx.prompt(text, fresh),
+    saved: () => ctx.store.get(ctx.sessionId, cwd),
+    sends: () =>
+      ctx.calls.filter(([a]) => a[1] === "send").map(([, text]) => text),
+  };
+}
+test("deliver an offline reply once before sending a follow-up", async () => {
+  const ctx = await restart();
+  await ctx.resume("next");
+  assert.equal(ctx.output(), "Previous reply\n\nOK");
+  assert.deepEqual(ctx.sends(), ["next"]);
+  assert.equal(ctx.saved().request, undefined);
+  assert.equal(ctx.saved().cursor, 1);
+  await ctx.resume("again");
+  assert.equal(ctx.output().split(previous.text).length, 2);
+});
+test("a completed request at the saved cursor is not replayed", async () => {
+  const ctx = await restart(completed, [previous], 1);
+  await ctx.resume("next");
+  assert.equal(ctx.output(), "OK");
+  assert.deepEqual(ctx.sends(), ["next"]);
+});
+test("stop never creates a prompt before, during or after a request", async () => {
+  const idle = await setup();
+  await idle.prompt(" /stop ");
+  assert.deepEqual(idle.calls, []);
+  const active = await restart(running);
+  assert.equal((await active.resume("/stop")).stopReason, "cancelled");
+  assert.deepEqual(active.calls.at(-1)?.[0], ["thread", "stop", "thread"]);
+  assert.deepEqual(active.sends(), []);
+  const late = await restart();
+  await late.resume("/stop");
+  assert.equal(late.output(), previous.text);
+  assert.equal(late.saved().request, undefined);
+  await late.resume("/stop");
+  assert.ok(!late.calls.some(([args]) => args[0] === "thread"));
+});
+test("recovery uses the status reply on an empty transcript and consumes stale answers", async () => {
+  const ctx = await restart(completed, [], 0, "old-question");
+  await ctx.resume("answer");
+  assert.match(ctx.output(), /Previous reply/);
+  assert.match(ctx.output(), /answer was not sent/);
+  assert.equal(ctx.saved().question, undefined);
+  assert.deepEqual(ctx.sends(), []);
+});
+test("offline failures and empty replies are reported before continuing", async () => {
+  const failure = await restart(
+    { ...done, outcome: "failed", reply: "offline failure" },
+    [],
+  );
+  await assert.rejects(failure.resume("next"), /offline failure/);
+  assert.equal(failure.saved().request, undefined);
+  assert.deepEqual(failure.sends(), []);
+  const empty = await restart({ ...done, reply: "" }, []);
+  await empty.resume("next");
+  assert.match(empty.output(), /without a text reply/);
+  assert.deepEqual(empty.sends(), ["next"]);
+});
+test("an active request resumes without sending a second prompt", async () => {
+  const ctx = await restart(running, []);
+  await ctx.resume("next");
+  assert.match(ctx.output(), /resend/);
+  assert.deepEqual(ctx.sends(), []);
+});
+test("only completed transcript entries survive an interrupted poll", async () => {
+  const growing = { ...previous, seq: 2, state: "running", id: "a", text: "O" };
+  const ctx = await setup(
+    [running, {}, done, { ...done, reply: "Next" }],
+    [
+      [previous, growing],
+      [previous, { ...growing, state: "done", text: "OK" }],
+      [previous],
+      [],
+    ],
+  );
+  await assert.rejects(ctx.prompt("first"));
+  assert.equal(ctx.store.get(ctx.sessionId, cwd).cursor, 1);
+  const fresh = await ctx.connect();
+  await fresh.request("session/load", { ...opts, sessionId: ctx.sessionId });
+  ctx.updates.length = 0;
+  await ctx.prompt("next", fresh);
+  assert.equal(ctx.output(), "OK\n\nNext");
+  assert.equal(ctx.store.get(ctx.sessionId, cwd).cursor, 2);
+});
+test("recovery ignores old errors before the cursor", async () => {
+  const ctx = await restart(
+    { ...done, outcome: "failed", reply: null },
+    [
+      { ...previous, kind: "error", text: "Old failure" },
+      { ...previous, kind: "error", text: "New failure", seq: 2 },
+    ],
+    1,
+  );
+  await assert.rejects(ctx.resume("next"), /New failure/);
+  assert.deepEqual(ctx.sends(), []);
+});

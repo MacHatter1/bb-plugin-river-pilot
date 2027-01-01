@@ -20,9 +20,9 @@ Use your existing [River Pilot](https://river.ai/pilot) sign-in. The app window 
 
 ### Before you start
 
-Use the **Mac that runs your bb threads**. This plugin currently looks for River Pilot in the macOS Applications folder.
+Run bb, the local thread and River Pilot on **the same Mac**. This plugin currently looks for River Pilot in the macOS Applications folder.
 
-- Install [bb](https://getbb.app/download) 0.51 or newer with **plugin SDK 0.6.361 or newer**. If bb reports an incompatible SDK, update bb to a build that includes it.
+- Install [bb](https://getbb.app/download) (tested on 0.52.1) with **plugin SDK 0.6.343 or newer**. If bb reports an incompatible SDK, update bb to a build that includes it.
 - Move [River Pilot](https://river.ai/pilot) to **Applications**, open it and sign in. Once its background service is running, you can close the window.
 - Install [Node.js 24 or newer](https://nodejs.org/en/download) for the provider and [Git](https://git-scm.com/downloads/mac) for the GitHub install. Restart bb if you just installed either.
 
@@ -89,12 +89,12 @@ The plugin adds River Pilot as a provider in bb. It uses the command-line tool b
 | Send the first message  | Creates a River thread in the bb working directory.                                         |
 | Send a follow-up        | Reuses the same River thread and applies your selected model and reasoning level.           |
 | Watch a task run        | Sends back incremental replies and tool progress.                                           |
-| Get an approval request | Waits for you to allow or deny the action in bb.                                            |
+| Get an approval request | Follows bb’s permission mode. Full Access can approve requests automatically.               |
 | Get a question          | Accepts your next message as the answer. Use option numbers or text, one line per question. |
 | Press **Stop**          | Stops the active River request. If River is waiting for an answer, send `/stop`.            |
 
 > [!WARNING]
-> **River Pilot controls tool permissions.** The working directory is the starting folder. River can access files outside it. The plugin forwards approval requests that River raises and does not enforce bb’s sandbox.
+> **Review your permission mode before sending a prompt.** In Full Access mode, bb can approve River requests without asking. The working directory is the starting folder. River can access files outside it. The plugin forwards approval requests that River raises and does not enforce bb’s sandbox.
 
 The plugin supports text, text resources and links. It does not forward bb MCP servers, image or audio attachments. Use a local Mac environment without River CLI SSH targets.
 
@@ -129,7 +129,9 @@ The first command shows the install source. The second shows plugin logs. The la
 <details>
 <summary><strong>The models appear, but my first message fails</strong></summary>
 
-The picker shows the two models bundled with the plugin. It doesn’t check your account. Open River Pilot, verify your sign-in and try selecting the same model there.
+During setup, **Ready** means bb found Node.js 24 or newer, River Pilot and its running local background service with no configured CLI targets. If bb says it couldn’t load the agent, click **Show details**, follow the instructions and click **Retry**.
+
+The picker shows the two models bundled with the plugin. Neither the picker nor the readiness check verifies your River account or access to a particular model. Open River Pilot, verify your sign-in and try selecting the same model there.
 
 Check the app path and any configured CLI targets from Terminal.
 
@@ -146,7 +148,9 @@ The expected result is `[]`. If the list contains SSH targets, the plugin stops 
 <details>
 <summary><strong>A thread won’t resume or is still waiting</strong></summary>
 
-Reopen the same working directory. If a previous request is still running, the plugin follows it first. Wait for it to finish, then resend your new message. Avoid sending messages to the same River thread from two clients at once.
+Reopen the same working directory. If River finished while you were disconnected, the plugin shows the missed reply before sending your next message. A late `/stop` never starts a new request. If a question closed while you were away, the plugin tells you that your answer was not sent.
+
+If a previous request is still running, the plugin follows it first. Wait for it to finish, then resend your new message. Avoid sending messages to the same River thread from two clients at once.
 
 The adapter saves the working directory, model, effort, IDs and transcript position in `~/.local/state/bb-river-pilot/`. River and bb each keep their own conversation history.
 
@@ -202,4 +206,4 @@ To test a real Kimi reply and reopen the session, run `node smoke.mjs src/main.t
 
 The plugin is licensed under the [MIT Licence](LICENSE).
 
-The [River Pilot app icon](https://github.com/riverai-org/river-pilot/tree/main/apps/desktop/src-tauri/icons) is copyright 2026 River AI Inc. It appears in the plugin and README artwork under the [Apache License 2.0](third-party/river-pilot/LICENSE).
+The [River Pilot app icon and monochrome mark](https://github.com/riverai-org/river-pilot/tree/main/apps/desktop/src-tauri/icons) are copyright 2026 River AI Inc. They appear in the plugin and README artwork under the [Apache License 2.0](third-party/river-pilot/LICENSE).

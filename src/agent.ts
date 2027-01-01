@@ -84,6 +84,11 @@ export function createAgent(store: Store, run: Cli, interval = 650) {
         content: { type: "text", text },
       });
     const message = textOf(params.prompt);
+    const stopping = message.trim() === "/stop";
+    if (stopping && !(s.thread && s.request)) {
+      await say("There is no active River request to stop.");
+      return "end_turn";
+    }
     if (
       !z
         .array(z.unknown())
@@ -114,12 +119,46 @@ export function createAgent(store: Store, run: Cli, interval = 650) {
       }
       return "cancelled" as const;
     }
+    async function send() {
+      if (signal.aborted) return;
+      const key = randomUUID();
+      if (s.thread) {
+        await run([
+          "act",
+          "set_model",
+          "id=" + s.thread,
+          "model=" + s.model,
+          "effort=" + s.effort,
+        ]);
+        const latest = (await transcript(run, s.thread)).at(-1);
+        if (latest && latest.seq > s.cursor) s.cursor = latest.seq;
+      }
+      if (signal.aborted) return;
+      const args = s.thread
+        ? ["thread", "send", s.thread, "-"]
+        : [
+            "thread",
+            "new",
+            "-",
+            "--cwd",
+            s.cwd,
+            "--model",
+            s.model,
+            "--effort",
+            s.effort,
+          ];
+      const receipt = sent.parse(await run([...args, "--key", key], message));
+      s.thread = receipt.threadId;
+      s.request = receipt.requestId;
+      save();
+    }
     try {
       if (signal.aborted) return "cancelled";
+      let recovered: Awaited<ReturnType<typeof poll>> | undefined;
       if (s.request && s.thread) {
         const existing = await poll();
-        if (existing.state === "completed") clear();
-        else if (message.trim() === "/stop") return await stop();
+        if (existing.state === "completed") recovered = existing;
+        else if (stopping) return await stop();
         else if (existing.question && existing.question.id === s.question) {
           const q = existing.question;
           await run(
@@ -134,37 +173,7 @@ export function createAgent(store: Store, run: Cli, interval = 650) {
           );
         }
       }
-      if (!s.request) {
-        const key = randomUUID();
-        if (s.thread) {
-          await run([
-            "act",
-            "set_model",
-            "id=" + s.thread,
-            "model=" + s.model,
-            "effort=" + s.effort,
-          ]);
-          s.cursor = (await transcript(run, s.thread)).at(-1)?.seq ?? s.cursor;
-        }
-        if (signal.aborted) return "cancelled";
-        const args = s.thread
-          ? ["thread", "send", s.thread, "-"]
-          : [
-              "thread",
-              "new",
-              "-",
-              "--cwd",
-              s.cwd,
-              "--model",
-              s.model,
-              "--effort",
-              s.effort,
-            ];
-        const receipt = sent.parse(await run([...args, "--key", key], message));
-        s.thread = receipt.threadId;
-        s.request = receipt.requestId;
-        save();
-      }
+      if (!s.request) await send();
       const shown = new Map<string, string>();
       const tools = new Map<string, string>();
       const display = async (id: string, text: string) => {
@@ -180,9 +189,24 @@ export function createAgent(store: Store, run: Cli, interval = 650) {
         }
       };
       while (!signal.aborted) {
-        const result = await poll();
+        const result = recovered ?? (await poll());
         if (signal.aborted) break;
-        const items = await transcript(run, s.thread!, s.cursor);
+        // The final status can repeat a reply already delivered before disconnect.
+        const cursor = s.cursor;
+        const completed = result.state === "completed";
+        const page = await transcript(run, s.thread!, cursor, completed);
+        const alreadyShown =
+          completed &&
+          page.some(
+            (item) =>
+              item.seq <= cursor &&
+              item.kind === "assistant" &&
+              item.id === result.replyId &&
+              item.text === result.reply,
+          );
+        const items = completed
+          ? page.filter((item) => item.seq > cursor)
+          : page;
         for (const item of items) {
           const active = item.state === "running";
           if (item.kind === "assistant")
@@ -209,9 +233,10 @@ export function createAgent(store: Store, run: Cli, interval = 650) {
           if (active) break;
           s.cursor = item.seq;
         }
-        if (result.state === "completed") {
-          clear();
-          if (result.outcome !== "replied")
+        if (completed) {
+          const staleAnswer = recovered && s.question;
+          if (result.outcome !== "replied") {
+            clear();
             throw new Error(
               "River Pilot " +
                 result.outcome +
@@ -220,15 +245,35 @@ export function createAgent(store: Store, run: Cli, interval = 650) {
                   items.find((i) => i.kind === "error")?.text ||
                   "No reply."),
             );
+          }
           if (
+            !alreadyShown &&
             result.reply &&
             (result.replyId || ![...shown.values()].includes(result.reply))
           )
             await display(result.replyId ?? "final", result.reply);
-          if (!shown.size)
+          if (!shown.size && !alreadyShown)
             await say("River Pilot completed without a text reply.");
-          return "end_turn";
+          clear();
+          if (!recovered) return "end_turn";
+          if (stopping || staleAnswer) {
+            if (!stopping)
+              await say(
+                "\n\nThat question has closed. Your answer was not sent.",
+              );
+            else if (alreadyShown && !shown.size)
+              await say("River Pilot already finished.");
+            return "end_turn";
+          }
+          if (shown.size || !alreadyShown) await say("\n\n");
+          recovered = undefined;
+          shown.clear();
+          tools.clear();
+          await send();
+          continue;
         }
+        // Only checkpoint finished items. Running chunks can still grow.
+        if (s.cursor !== cursor) save();
         if (signal.aborted) break;
         if (result.approval) {
           const a = result.approval;
